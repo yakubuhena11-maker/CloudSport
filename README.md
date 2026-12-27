@@ -86,14 +86,40 @@ not drop or truncate existing tables or rows.
 
 ## Render deployment
 
-`render.yaml` configures migrations to run automatically before each deploy.
-The exact pre-deploy command is:
+`render.yaml` configures the free-tier web service to run migrations in the
+start command, before Express listens. The exact start command is:
 
 ```bash
-cd server && npm run migrate
+npm run migrate && node src/index.js
 ```
 
-For a manual migration, run `cd server && npm run migrate`.
+Because migration failures stop the `&&` chain, the server does not start.
+There is no unsupported `preDeployCommand`.
+
+Configure the Render dashboard as follows:
+
+| Setting | API service value |
+|---|---|
+| Service type | Web Service |
+| Environment | Node |
+| Root Directory | `server` |
+| Build Command | `npm install` |
+| Start Command | `npm start` |
+| Health Check Path | `/health` |
+| Branch | `task1-account-foundation` |
+| Plan | Free |
+
+For the static client:
+
+| Setting | Client service value |
+|---|---|
+| Service type | Static Site |
+| Root Directory | `client` |
+| Build Command | `npm install && npm run build` |
+| Publish Directory | `dist` |
+
+Set `VITE_API_BASE` to the public API Web Service URL, for example
+`https://cloudsport-api.onrender.com`.
 
 ## Render environment variables
 
