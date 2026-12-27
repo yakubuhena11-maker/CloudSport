@@ -4,6 +4,7 @@ import cors from 'cors';
 import fixturesRouter from './routes/fixtures.js';
 import predictionsRouter from './routes/predictions.js';
 import ticketsRouter from './routes/tickets.js';
+import authRouter from './routes/auth.js';
 
 const app = express();
 app.use(cors());
@@ -16,8 +17,13 @@ app.get('/health', (req, res) => {
 app.use('/api/fixtures', fixturesRouter);
 app.use('/api/predictions', predictionsRouter);
 app.use('/api/tickets', ticketsRouter);
+app.use('/api/auth', authRouter);
 
 const PORT = process.env.PORT || 4000;
-app.listen(PORT, () => {
-  console.log(`CloudSport server running on port ${PORT}`);
-});
+if (process.env.NODE_ENV !== 'test') {
+  app.listen(PORT, () => {
+    console.log(`CloudSport server running on port ${PORT}`);
+  });
+}
+
+export default app;

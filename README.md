@@ -52,10 +52,12 @@ host required. A Codespace boots Node **and** Postgres together automatically.
 
 **1. Add your keys as Codespaces secrets** (one-time, done on github.com):
    Repo → Settings → Secrets and variables → Codespaces → New repository secret.
-   Add these three:
+   Add these secrets:
    - `API_FOOTBALL_KEY`
    - `ANTHROPIC_API_KEY`
    - `JWT_SECRET` (any long random string)
+   - `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`,
+     `EMAIL_FROM`, and `APP_BASE_URL` for account email delivery
 
 **2. Launch a Codespace**: repo page → **Code** → **Codespaces** → **Create codespace
    on main**. It builds automatically (`.devcontainer/`) with Node and Postgres both
