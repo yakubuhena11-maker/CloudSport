@@ -5,6 +5,7 @@ import fixturesRouter from './routes/fixtures.js';
 import predictionsRouter from './routes/predictions.js';
 import ticketsRouter from './routes/tickets.js';
 import authRouter from './routes/auth.js';
+import paymentsRouter from './routes/payments.js';
 
 const app = express();
 app.use(cors());
@@ -18,6 +19,7 @@ app.use('/api/fixtures', fixturesRouter);
 app.use('/api/predictions', predictionsRouter);
 app.use('/api/tickets', ticketsRouter);
 app.use('/api/auth', authRouter);
+app.use('/api/payments', paymentsRouter);
 
 const PORT = process.env.PORT || 4000;
 if (process.env.NODE_ENV !== 'test') {

@@ -20,6 +20,10 @@ services:
         value: 7d
       - key: APP_BASE_URL
         sync: false
+      - key: PAYSTACK_SECRET_KEY
+        sync: false
+      - key: PREDICTION_PRICE_NGN
+        sync: false
       - key: BREVO_API_KEY
         sync: false
       - key: EMAIL_FROM

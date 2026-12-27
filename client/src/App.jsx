@@ -19,7 +19,11 @@ async function api(path, options = {}) {
   });
   const text = await response.text();
   const data = text ? JSON.parse(text) : null;
-  if (!response.ok) throw new Error(data?.error || 'Request failed');
+  if (!response.ok) {
+    const error = new Error(data?.error || 'Request failed');
+    error.status = response.status;
+    throw error;
+  }
   return data;
 }
 
@@ -140,6 +144,11 @@ export default function App() {
   const [passwordForm, setPasswordForm] = useState({});
   const [accountMessage, setAccountMessage] = useState('');
   const [accountError, setAccountError] = useState('');
+  const [availableCredits, setAvailableCredits] = useState(0);
+  const [predictionPrice, setPredictionPrice] = useState(null);
+  const [busyFixtureId, setBusyFixtureId] = useState(null);
+  const [paymentMessage, setPaymentMessage] = useState('');
+  const [paymentError, setPaymentError] = useState('');
 
   useEffect(() => {
     const token = localStorage.getItem('cloudsport_token');
@@ -169,6 +178,71 @@ export default function App() {
     if (user) loadFixtures();
   }, [user]);
 
+  useEffect(() => {
+    if (!user || new URLSearchParams(window.location.search).has('reference')) return;
+    api('/api/payments/credits')
+      .then((data) => {
+        setAvailableCredits(data.availableCredits);
+        setPredictionPrice(data.priceNgn);
+      })
+      .catch((err) => setPaymentError(err.message));
+  }, [user]);
+
+  useEffect(() => {
+    const reference = new URLSearchParams(window.location.search).get('reference');
+    if (!user || !reference) return;
+
+    let active = true;
+    (async () => {
+      setPaymentMessage('Verifying your Paystack payment...');
+      setPaymentError('');
+      try {
+        const payment = await api('/api/payments/verify', {
+          method: 'POST',
+          body: JSON.stringify({ reference }),
+        });
+        if (!active) return;
+        setAvailableCredits(payment.availableCredits);
+        setPredictionPrice(payment.priceNgn);
+
+        const pendingFixture = localStorage.getItem('cloudsport_pending_fixture');
+        if (pendingFixture) {
+          await requestPrediction(JSON.parse(pendingFixture));
+        } else {
+          setPaymentMessage('Payment verified. Your prediction credit is ready.');
+        }
+
+        const callbackUrl = new URL(window.location.href);
+        callbackUrl.searchParams.delete('reference');
+        callbackUrl.searchParams.delete('trxref');
+        callbackUrl.searchParams.delete('payment');
+        window.history.replaceState({}, '', callbackUrl.pathname + callbackUrl.search + callbackUrl.hash);
+      } catch (err) {
+        if (active) {
+          setPaymentMessage('');
+          try {
+            const credits = await api('/api/payments/credits');
+            if (active) {
+              setAvailableCredits(credits.availableCredits);
+              setPredictionPrice(credits.priceNgn);
+              setPaymentError(err.message || 'Could not verify Paystack payment');
+            }
+          } catch (creditsError) {
+            if (active) {
+              setPaymentError(
+                `${err.message || 'Could not verify Paystack payment'}; ${creditsError.message}`
+              );
+            }
+          }
+        }
+      }
+    })();
+
+    return () => {
+      active = false;
+    };
+  }, [user]);
+
   async function loadFixtures() {
     try {
       setLoading(true);
@@ -176,22 +250,49 @@ export default function App() {
       const list = data.fixtures || [];
       setFixtures(list);
       setLoading(false);
-      list.slice(0, 6).forEach(loadPrediction);
     } catch (err) {
       setError(err.message || 'Could not load fixtures');
       setLoading(false);
     }
   }
 
-  async function loadPrediction(fixture) {
+  async function startCheckout(fixture) {
+    localStorage.setItem('cloudsport_pending_fixture', JSON.stringify(fixture));
+    setPaymentError('');
+    setPaymentMessage('');
+    try {
+      const checkout = await api('/api/payments/initialize', {
+        method: 'POST',
+        body: JSON.stringify({}),
+      });
+      window.location.assign(checkout.authorizationUrl);
+    } catch (err) {
+      setPaymentError(err.message || 'Could not start payment');
+    }
+  }
+
+  async function requestPrediction(fixture) {
+    setBusyFixtureId(fixture.fixtureId);
+    setPaymentError('');
     try {
       const data = await api('/api/predictions', {
         method: 'POST',
         body: JSON.stringify({ fixture }),
       });
       setPredictions((prev) => ({ ...prev, [fixture.fixtureId]: data.prediction }));
-    } catch {
-      // Prediction failures leave the fixture card without a prediction.
+      setAvailableCredits((credits) => Math.max(0, credits - 1));
+      localStorage.removeItem('cloudsport_pending_fixture');
+      setPaymentMessage('');
+    } catch (err) {
+      if (err.status === 402) {
+        await startCheckout(fixture);
+      } else if (err.status === 502) {
+        setPaymentError('Prediction failed. Your paid credit is still available; retry this match.');
+      } else {
+        setPaymentError(err.message || 'Could not generate prediction');
+      }
+    } finally {
+      setBusyFixtureId(null);
     }
   }
 
@@ -248,6 +349,12 @@ export default function App() {
       )}
       {accountError && <p className="mb-4 text-sm text-storm">{accountError}</p>}
       {accountMessage && <p className="mb-4 text-sm text-steel">{accountMessage}</p>}
+      <p className="mb-4 text-sm text-ink/60">
+        Prediction credits: {availableCredits}
+        {predictionPrice !== null && ` · ₦${predictionPrice.toLocaleString('en-NG')} per prediction`}
+      </p>
+      {paymentError && <p className="mb-4 text-sm text-storm">{paymentError}</p>}
+      {paymentMessage && <p className="mb-4 text-sm text-steel">{paymentMessage}</p>}
       {loading && <p className="text-sm text-ink/60">Loading fixtures...</p>}
       {error && <p className="text-sm text-storm">{error}</p>}
       <div className="grid gap-4 md:grid-cols-2">
@@ -257,7 +364,19 @@ export default function App() {
             <FixtureCard key={fixture.fixtureId} fixture={fixture} prediction={prediction} />
           ) : (
             <div key={fixture.fixtureId} className="rounded-card border border-ink/10 bg-surface p-4">
-              <p className="text-sm text-ink/50">{fixture.homeTeam.name} vs {fixture.awayTeam.name} — analyzing...</p>
+              <p className="text-sm text-ink/70">{fixture.homeTeam.name} vs {fixture.awayTeam.name}</p>
+              <button
+                type="button"
+                disabled={busyFixtureId === fixture.fixtureId || predictionPrice === null}
+                onClick={() => requestPrediction(fixture)}
+                className="mt-3 rounded-lg bg-ink px-4 py-2 text-sm font-medium text-white disabled:opacity-60"
+              >
+                {busyFixtureId === fixture.fixtureId
+                  ? 'Working...'
+                  : availableCredits > 0
+                    ? 'Generate prediction'
+                    : `Pay ₦${predictionPrice ?? '...'} & predict`}
+              </button>
             </div>
           );
         })}

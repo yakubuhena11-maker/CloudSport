@@ -1,14 +1,15 @@
 # CloudSport
 
 AI-powered sports prediction, analysis, and analytical ticket-building platform.
-Predictions are model estimates, not guarantees. **No real-money wagering, payouts,
-or betting-odds integration is implemented at any stage of this product.**
+Predictions are model estimates, not guarantees. **Paystack checkout is test-mode
+only; no real-money wagering, payouts, or betting-odds integration is supported.**
 
 ## Phase 1 scope (current)
 
 - Auth (email/password, JWT)
 - Fixture ingestion for one league (Premier League) via API-Football
 - Single prediction market (match result) via Claude API reasoning over fetched stats
+- One Paystack TEST-mode payment buys one prediction for one match
 - Manual ticket builder (add / remove / view / combined probability)
 - Dashboard: today's fixtures + predictions
 
@@ -56,8 +57,10 @@ host required. A Codespace boots Node **and** Postgres together automatically.
    - `API_FOOTBALL_KEY`
    - `ANTHROPIC_API_KEY`
    - `JWT_SECRET` (any long random string)
+   - `PAYSTACK_SECRET_KEY` (Paystack TEST secret key beginning with `sk_test_`)
    - `BREVO_API_KEY`, `EMAIL_FROM`, `EMAIL_FROM_NAME`, and `APP_BASE_URL`
      for account email delivery
+   Set `PREDICTION_PRICE_NGN` to the amount charged per prediction in NGN.
 
 **2. Launch a Codespace**: repo page → **Code** → **Codespaces** → **Create codespace
    on main**. It builds automatically (`.devcontainer/`) with Node and Postgres both
@@ -132,6 +135,8 @@ Set `VITE_API_BASE` to the public API Web Service URL, for example
 | `NODE_ENV` | Yes | Set `production` |
 | `PORT` | Render-managed | Express listen port |
 | `APP_BASE_URL` | Yes | Public frontend URL used in email links |
+| `PAYSTACK_SECRET_KEY` | Yes | Paystack TEST secret key (`sk_test_...` only) |
+| `PREDICTION_PRICE_NGN` | Yes | Price per prediction in NGN; supports up to two decimals |
 | `BREVO_API_KEY` | Yes | Brevo HTTPS API key |
 | `EMAIL_FROM` | Yes | Verified Brevo sender address |
 | `EMAIL_FROM_NAME` | No | Sender name; default `CloudSport` |

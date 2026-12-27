@@ -89,7 +89,7 @@ test('registration, email verification, login, protected routes and logout work'
   assert.equal(revokedMe.status, 401);
 });
 
-test('fixtures and predictions require a verified session', async () => {
+test('fixtures require verification and predictions require a verified paid session', async () => {
   const anonymousFixtures = await request(app).get('/api/fixtures');
   const anonymousPrediction = await request(app)
     .post('/api/predictions')
@@ -101,6 +101,12 @@ test('fixtures and predictions require a verified session', async () => {
     .post('/api/auth/login')
     .send({ email: testEmail, password: 'StrongPassword123' });
   assert.equal(login.status, 200);
+  await pool.query(
+    `INSERT INTO prediction_payments (user_id, reference, amount_kobo, status, verified_at)
+     SELECT id, 'account-flow-test-payment', 50000, 'paid', NOW()
+     FROM users WHERE email = $1`,
+    [testEmail]
+  );
 
   const originalFetch = global.fetch;
   global.fetch = async () => ({
