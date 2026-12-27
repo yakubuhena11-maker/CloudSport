@@ -66,4 +66,41 @@ host required. A Codespace boots Node **and** Postgres together automatically.
 
 **3. Run the server** in the Codespace terminal:
    ```bash
+
+## Database migrations
+
+The backend is Express/Node.js only. Run migrations with node-pg-migrate:
+
+```bash
+cd server
+npm run migrate
+```
+
+Set `DATABASE_URL` before migration. The account migration uses additive
+`CREATE TABLE IF NOT EXISTS` and `ADD COLUMN IF NOT EXISTS` operations and does
+not drop or truncate existing tables or rows.
+
+## Render environment variables
+
+| Variable | Required | Purpose |
+|---|---:|---|
+| `DATABASE_URL` | Yes | Render PostgreSQL connection string |
+| `DATABASE_SSL` | Recommended | Set `true` for Render PostgreSQL |
+| `JWT_SECRET` | Yes | JWT and session-signing secret |
+| `JWT_EXPIRES_IN` | No | JWT lifetime; default `7d` |
+| `NODE_ENV` | Yes | Set `production` |
+| `PORT` | Render-managed | Express listen port |
+| `APP_BASE_URL` | Yes | Public frontend URL used in email links |
+| `SMTP_HOST` | Yes | SMTP server hostname |
+| `SMTP_PORT` | Yes | SMTP port, usually `587` |
+| `SMTP_SECURE` | Yes | `true` for implicit TLS, otherwise `false` |
+| `SMTP_USER` | Yes | SMTP account username |
+| `SMTP_PASS` | Yes | SMTP account password |
+| `EMAIL_FROM` | Yes | Verified sender address |
+| `API_FOOTBALL_KEY` | Live fixture data | API-Football/API-Sports key |
+| `API_FOOTBALL_HOST` | No | Provider host override |
+| `API_FOOTBALL_BASE_URL` | No | Provider base URL override |
+| `ANTHROPIC_API_KEY` | Optional | Enables Anthropic predictions |
+| `ANTHROPIC_MODEL` | Optional | Anthropic model name |
+| `VITE_API_BASE` | Frontend build | Public backend URL |bash
    cd server && npm run dev

@@ -6,8 +6,10 @@
   "scripts": {
     "dev": "node --watch src/index.js",
     "start": "node src/index.js",
-    "test": "NODE_ENV=test node --test",
-    "migrate": "node-pg-migrate"
+    "test": "NODE_ENV=test node --test --test-concurrency=1",
+    "migrate": "node-pg-migrate up",
+    "migrate:down": "node-pg-migrate down",
+    "migrate:status": "node-pg-migrate status"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.32.0",
