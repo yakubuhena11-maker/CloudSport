@@ -56,8 +56,8 @@ host required. A Codespace boots Node **and** Postgres together automatically.
    - `API_FOOTBALL_KEY`
    - `ANTHROPIC_API_KEY`
    - `JWT_SECRET` (any long random string)
-   - `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`,
-     `EMAIL_FROM`, and `APP_BASE_URL` for account email delivery
+   - `BREVO_API_KEY`, `EMAIL_FROM`, `EMAIL_FROM_NAME`, and `APP_BASE_URL`
+     for account email delivery
 
 **2. Launch a Codespace**: repo page → **Code** → **Codespaces** → **Create codespace
    on main**. It builds automatically (`.devcontainer/`) with Node and Postgres both
@@ -66,6 +66,10 @@ host required. A Codespace boots Node **and** Postgres together automatically.
 
 **3. Run the server** in the Codespace terminal:
    ```bash
+   cd server
+   npm run migrate
+   npm run dev
+   ```
 
 ## Database migrations
 
@@ -80,6 +84,17 @@ Set `DATABASE_URL` before migration. The account migration uses additive
 `CREATE TABLE IF NOT EXISTS` and `ADD COLUMN IF NOT EXISTS` operations and does
 not drop or truncate existing tables or rows.
 
+## Render deployment
+
+`render.yaml` configures migrations to run automatically before each deploy.
+The exact pre-deploy command is:
+
+```bash
+cd server && npm run migrate
+```
+
+For a manual migration, run `cd server && npm run migrate`.
+
 ## Render environment variables
 
 | Variable | Required | Purpose |
@@ -91,16 +106,12 @@ not drop or truncate existing tables or rows.
 | `NODE_ENV` | Yes | Set `production` |
 | `PORT` | Render-managed | Express listen port |
 | `APP_BASE_URL` | Yes | Public frontend URL used in email links |
-| `SMTP_HOST` | Yes | SMTP server hostname |
-| `SMTP_PORT` | Yes | SMTP port, usually `587` |
-| `SMTP_SECURE` | Yes | `true` for implicit TLS, otherwise `false` |
-| `SMTP_USER` | Yes | SMTP account username |
-| `SMTP_PASS` | Yes | SMTP account password |
-| `EMAIL_FROM` | Yes | Verified sender address |
+| `BREVO_API_KEY` | Yes | Brevo HTTPS API key |
+| `EMAIL_FROM` | Yes | Verified Brevo sender address |
+| `EMAIL_FROM_NAME` | No | Sender name; default `CloudSport` |
 | `API_FOOTBALL_KEY` | Live fixture data | API-Football/API-Sports key |
 | `API_FOOTBALL_HOST` | No | Provider host override |
 | `API_FOOTBALL_BASE_URL` | No | Provider base URL override |
 | `ANTHROPIC_API_KEY` | Optional | Enables Anthropic predictions |
 | `ANTHROPIC_MODEL` | Optional | Anthropic model name |
-| `VITE_API_BASE` | Frontend build | Public backend URL |bash
-   cd server && npm run dev
+| `VITE_API_BASE` | Frontend build | Public backend URL |

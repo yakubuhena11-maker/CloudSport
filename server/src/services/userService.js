@@ -69,6 +69,9 @@ export async function authenticateUser({ email, password, ipAddress, userAgent }
   if (user.account_status !== 'active') {
     throw Object.assign(new Error('Account is not active'), { status: 403 });
   }
+  if (!user.email_verified) {
+    throw Object.assign(new Error('Email verification is required'), { status: 403 });
+  }
 
   await recordLoginHistory(normalizedEmail, true, ipAddress, userAgent);
   const sessionToken = randomToken();

@@ -50,6 +50,11 @@ test('registration, email verification, login, protected routes and logout work'
   assert.equal(register.body.user.email, testEmail);
   assert.ok(register.body.verificationToken);
 
+  const unverifiedLogin = await request(app)
+    .post('/api/auth/login')
+    .send({ email: testEmail, password: 'StrongPassword123' });
+  assert.equal(unverifiedLogin.status, 403);
+
   const verify = await request(app)
     .post('/api/auth/verify-email')
     .send({ token: register.body.verificationToken });

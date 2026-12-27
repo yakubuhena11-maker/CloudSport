@@ -28,6 +28,9 @@ export async function up(pgm) {
     ALTER TABLE users ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
     ALTER TABLE users ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
     ALTER TABLE users ADD COLUMN IF NOT EXISTS last_login_at TIMESTAMPTZ;
+    UPDATE users
+    SET email_verified = TRUE
+    WHERE email_verified IS NULL OR email_verified = FALSE;
     CREATE UNIQUE INDEX IF NOT EXISTS ix_users_email ON users(email);
 
     CREATE TABLE IF NOT EXISTS sessions (

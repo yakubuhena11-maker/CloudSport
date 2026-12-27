@@ -1,33 +1,36 @@
-import nodemailer from 'nodemailer';
-
-function configuredTransport() {
-  if (!process.env.SMTP_HOST || !process.env.SMTP_USER || !process.env.SMTP_PASS) {
-    return null;
-  }
-  return nodemailer.createTransport({
-    host: process.env.SMTP_HOST,
-    port: Number(process.env.SMTP_PORT || 587),
-    secure: process.env.SMTP_SECURE === 'true',
-    auth: {
-      user: process.env.SMTP_USER,
-      pass: process.env.SMTP_PASS,
-    },
-  });
-}
+const BREVO_SEND_URL = 'https://api.brevo.com/v3/smtp/email';
 
 export async function sendEmail({ to, subject, text }) {
-  const transport = configuredTransport();
-  if (!transport) {
+  const apiKey = process.env.BREVO_API_KEY;
+  const fromEmail = process.env.EMAIL_FROM;
+  if (!apiKey || !fromEmail) {
     if (process.env.NODE_ENV === 'production') {
-      throw new Error('SMTP is not configured');
+      throw new Error('Brevo email is not configured');
     }
     console.log(`[email:${subject}] ${to}\n${text}`);
     return;
   }
-  await transport.sendMail({
-    from: process.env.EMAIL_FROM || 'CloudSport <no-reply@example.com>',
-    to,
-    subject,
-    text,
+
+  const response = await fetch(BREVO_SEND_URL, {
+    method: 'POST',
+    headers: {
+      'api-key': apiKey,
+      accept: 'application/json',
+      'content-type': 'application/json',
+    },
+    body: JSON.stringify({
+      sender: {
+        name: process.env.EMAIL_FROM_NAME || 'CloudSport',
+        email: fromEmail,
+    },
+      to: [{ email: to }],
+      subject,
+      textContent: text,
+    }),
   });
+
+  if (!response.ok) {
+    const detail = await response.text();
+    throw new Error(`Brevo email request failed: ${response.status} ${detail}`);
+  }
 }
