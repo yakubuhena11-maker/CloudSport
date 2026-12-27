@@ -89,6 +89,56 @@ test('registration, email verification, login, protected routes and logout work'
   assert.equal(revokedMe.status, 401);
 });
 
+test('fixtures and predictions require a verified session', async () => {
+  const anonymousFixtures = await request(app).get('/api/fixtures');
+  const anonymousPrediction = await request(app)
+    .post('/api/predictions')
+    .send({ fixture: { homeTeam: { id: 10 }, awayTeam: { id: 20 } } });
+  assert.equal(anonymousFixtures.status, 401);
+  assert.equal(anonymousPrediction.status, 401);
+
+  const login = await request(app)
+    .post('/api/auth/login')
+    .send({ email: testEmail, password: 'StrongPassword123' });
+  assert.equal(login.status, 200);
+
+  const originalFetch = global.fetch;
+  global.fetch = async () => ({
+    ok: true,
+    status: 200,
+    statusText: 'OK',
+    json: async () => ({ response: [] }),
+  });
+
+  try {
+    const fixtures = await request(app)
+      .get('/api/fixtures')
+      .set('Authorization', `Bearer ${login.body.token}`);
+    const prediction = await request(app)
+      .post('/api/predictions')
+      .set('Authorization', `Bearer ${login.body.token}`)
+      .send({ fixture: { homeTeam: { id: 10 }, awayTeam: { id: 20 } } });
+    assert.equal(fixtures.status, 200);
+    assert.deepEqual(fixtures.body.fixtures, []);
+    assert.equal(prediction.status, 200);
+    assert.ok(prediction.body.prediction);
+
+    await pool.query('UPDATE users SET email_verified = FALSE WHERE email = $1', [testEmail]);
+    const unverifiedFixtures = await request(app)
+      .get('/api/fixtures')
+      .set('Authorization', `Bearer ${login.body.token}`);
+    const unverifiedPrediction = await request(app)
+      .post('/api/predictions')
+      .set('Authorization', `Bearer ${login.body.token}`)
+      .send({ fixture: { homeTeam: { id: 10 }, awayTeam: { id: 20 } } });
+    assert.equal(unverifiedFixtures.status, 403);
+    assert.equal(unverifiedPrediction.status, 403);
+  } finally {
+    await pool.query('UPDATE users SET email_verified = TRUE WHERE email = $1', [testEmail]);
+    global.fetch = originalFetch;
+  }
+});
+
 test('password reset and change password work', async () => {
   const loginBeforeReset = await request(app)
     .post('/api/auth/login')

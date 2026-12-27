@@ -1,10 +1,11 @@
 import { Router } from 'express';
 import { getUpcomingFixtures } from '../services/dataProvider.js';
+import { requireVerifiedAuth } from '../middleware/auth.js';
 
 const router = Router();
 
 // GET /api/fixtures?competitionCode=PL
-router.get('/', async (req, res) => {
+router.get('/', requireVerifiedAuth, async (req, res) => {
   try {
     const { competitionCode } = req.query;
     const fixtures = await getUpcomingFixtures({ competitionCode: competitionCode || undefined });

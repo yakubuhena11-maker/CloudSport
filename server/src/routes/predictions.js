@@ -1,12 +1,13 @@
 import { Router } from 'express';
 import { getMatchContext } from '../services/dataProvider.js';
 import { predictMatchResult } from '../services/aiEngine.js';
+import { requireVerifiedAuth } from '../middleware/auth.js';
 
 const router = Router();
 
 // POST /api/predictions  { fixture: {...} }
 // fixture must include fixtureId, homeTeam:{id,name}, awayTeam:{id,name}, league, date
-router.post('/', async (req, res) => {
+router.post('/', requireVerifiedAuth, async (req, res) => {
   try {
     const { fixture } = req.body;
     if (!fixture?.homeTeam?.id || !fixture?.awayTeam?.id) {

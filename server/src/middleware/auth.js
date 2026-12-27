@@ -18,3 +18,12 @@ export async function requireAuth(req, res, next) {
     res.status(err.status || 401).json({ error: err.message || 'Authentication required' });
   }
 }
+
+export async function requireVerifiedAuth(req, res, next) {
+  return requireAuth(req, res, () => {
+    if (!req.user.email_verified) {
+      return res.status(403).json({ error: 'Email verification required' });
+    }
+    next();
+  });
+}

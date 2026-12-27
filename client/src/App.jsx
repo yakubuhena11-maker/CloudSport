@@ -144,7 +144,12 @@ export default function App() {
   useEffect(() => {
     const token = localStorage.getItem('cloudsport_token');
     if (token) {
-      api('/api/auth/me').then((data) => setUser(data.user)).catch(() => localStorage.removeItem('cloudsport_token'));
+      api('/api/auth/me')
+        .then((data) => {
+          if (data.user?.email_verified) setUser(data.user);
+          else localStorage.removeItem('cloudsport_token');
+        })
+        .catch(() => localStorage.removeItem('cloudsport_token'));
     }
   }, []);
 
@@ -167,26 +172,23 @@ export default function App() {
   async function loadFixtures() {
     try {
       setLoading(true);
-      const res = await fetch(API_BASE + '/api/fixtures');
-      const data = await res.json();
+      const data = await api('/api/fixtures');
       const list = data.fixtures || [];
       setFixtures(list);
       setLoading(false);
       list.slice(0, 6).forEach(loadPrediction);
-    } catch {
-      setError('Could not load fixtures');
+    } catch (err) {
+      setError(err.message || 'Could not load fixtures');
       setLoading(false);
     }
   }
 
   async function loadPrediction(fixture) {
     try {
-      const res = await fetch(API_BASE + '/api/predictions', {
+      const data = await api('/api/predictions', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ fixture }),
       });
-      const data = await res.json();
       setPredictions((prev) => ({ ...prev, [fixture.fixtureId]: data.prediction }));
     } catch {
       // Prediction failures leave the fixture card without a prediction.
@@ -221,7 +223,9 @@ export default function App() {
     }
   }
 
-  if (!user) return <AuthPage mode={mode} setMode={setMode} setUser={setUser} />;
+  if (!user || user.email_verified !== true) {
+    return <AuthPage mode={mode} setMode={setMode} setUser={setUser} />;
+  }
 
   return (
     <main className="mx-auto min-h-screen max-w-5xl px-4 py-6 sm:px-6">
